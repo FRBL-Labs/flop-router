@@ -331,6 +331,34 @@ If a signed post returns an ambiguous timeout or read failure, Router does not r
 - exact signed message found: `POST_CONFIRMED_AFTER_AMBIGUOUS_RESPONSE`
 - not determinable: `WRITE_OUTCOME: UNKNOWN`, `ACTION: RE_READ_BEFORE_RETRY`
 
+## Offline buyer inference review (FLOP Testnet)
+
+The separate `Router({}).route_buyer_inference(request, candidates)` entry point
+does not use TCLK planning, wallet access, endpoints, or live requests. It takes
+a single paid inference request, plus candidate evidence supplied by an upstream
+verifier. It filters eligibility before ranking; passing this gate selects a
+**review candidate, not an executable transaction**.
+
+The request includes `network="testnet"`, `payer`, `model`, `snapshot_id`,
+`finalized_block`, integer `required_gn`, `duration_blocks`,
+`inference_limit_raw`, and `all_in_limit_raw`. Each candidate has a `miner`
+and an `evidence` mapping. Evidence must bind the same miner, payer, model,
+network, finalized block and snapshot, include the capacity/escrow/fee/balance
+fields required by `buyer_preflight.py`, and carry true upstream verification
+flags for independent operator, signed offer, identity/model, and fee quote.
+Flags are not independent cryptographic verification: an untrusted listing is
+not admissible evidence.
+
+Duplicate miner IDs, absent or incompatible evidence, self-routes, stale quotes,
+insufficient capacity, escrow and wallet budget failures produce abstention for
+that candidate. Eligible candidates are ordered by estimated all-in debit with
+a deterministic miner-ID tie-break. No candidate means `ABSTAIN`; a selected
+candidate is marked `REVIEW_CANDIDATE_REVERIFY_BEFORE_SIGNING`. No dispatch is
+allowed and manual signing is still required. Re-verify current evidence before
+any separately authorized action.
+
+Run the synthetic tests with `python3 -m unittest -v test_buyer_preflight test_buyer_routing`.
+
 ## Development
 
 Install dependencies:

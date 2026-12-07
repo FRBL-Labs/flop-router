@@ -3443,6 +3443,11 @@ class Router:
         # intentionally the single authoritative selection model.
         self.weights = dict(WORK_SCORE_WEIGHTS)
 
+    def route_buyer_inference(self, request: dict, candidates: list[dict]) -> dict:
+        """Offline buyer review path, distinct from TCLK execution plans."""
+        from buyer_routing import route_buyer_inference
+        return route_buyer_inference(request, candidates)
+
     def route(self, task_text: str, top: int = 5) -> RoutingResult:
         task = analyze_task(task_text)
         candidates = [self.score_candidate(task, profile) for profile in self.profiles.values()]
